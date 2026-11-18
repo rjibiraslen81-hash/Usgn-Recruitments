@@ -1,0 +1,138 @@
+const webhookURL = 'https://discord.com/api/webhooks/1571513288146161704/20ux-VBQiV4nXCHwE_Cba261xl49eFlVX1xXPfdSgsGt3UHxYn1DFFZtK7fHTLoAKhge';
+
+// ⚠️ قائمة الممنوعين (Application Blacklist)
+const blacklistedIds = [
+    "1567594331957756097",
+    "1560767550407708676",
+    "1563871346356654151"
+];
+
+// Live Tactical Clock
+setInterval(() => {
+    const clockEl = document.getElementById('liveClock');
+    if (clockEl) {
+        clockEl.innerText = new Date().toUTCString().split(' ')[4] + ' UTC';
+    }
+}, 1000);
+
+// Live Image Preview for Stats URL
+const statsInput = document.getElementById('statsLink');
+const previewBox = document.getElementById('previewBox');
+const previewImg = document.getElementById('statsPreviewImg');
+
+if (statsInput && previewBox && previewImg) {
+    statsInput.addEventListener('input', () => {
+        const url = statsInput.value.trim();
+        if (url.startsWith('http')) {
+            previewImg.src = url;
+            previewBox.style.display = 'block';
+            previewImg.onerror = () => { previewBox.style.display = 'none'; };
+        } else {
+            previewBox.style.display = 'none';
+        }
+    });
+}
+
+// Form Submission
+document.getElementById('usgnForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const btn = document.getElementById('submitBtn');
+    const errorBox = document.getElementById('errorBox');
+    if (errorBox) errorBox.style.display = 'none';
+
+    const discordId = document.getElementById('discordId').value.trim();
+
+    // التثبت من صيغة الـ ID
+    if (!/^\d{17,20}$/.test(discordId)) {
+        if (errorBox) {
+            errorBox.innerText = '⚠️ Discord ID ghalet (lezem ikoun bin 17 w 20 ra9m).';
+            errorBox.style.display = 'block';
+        } else {
+            alert('⚠️ Discord ID ghalet (lezem ikoun bin 17 w 20 ra9m).');
+        }
+        return;
+    }
+
+    // التثبت من الـ Application Blacklist
+    if (blacklistedIds.includes(discordId)) {
+        if (errorBox) {
+            errorBox.innerText = '⛔ ACCESS DENIED: Enti 3andek Application Blacklist, ma tnajamch t3adi el candidature!';
+            errorBox.style.display = 'block';
+        } else {
+            alert('⛔ ACCESS DENIED: Enti 3andek Application Blacklist, ma tnajamch t3adi el candidature!');
+        }
+        return;
+    }
+
+    btn.disabled = true;
+    btn.innerText = 'Transmission en cours...';
+
+    const rpName = document.getElementById('rpName').value.trim();
+    const irlName = document.getElementById('irlName').value.trim();
+    const statsLink = statsInput.value.trim();
+    const whyJoin = document.getElementById('whyJoin').value.trim();
+    const whatAdd = document.getElementById('whatAdd').value.trim();
+    const backStory = document.getElementById('backStory').value.trim();
+    const refCode = 'USGN-' + Math.floor(100000 + Math.random() * 900000);
+
+    const payload = {
+        content: `🦅 **Nouvelle Candidature USGN** | <@${discordId}> (\`${refCode}\`)`,
+        embeds: [{
+            title: "فرقة الحرس الوطني المختصة - ملف ترشح",
+            color: 13938487,
+            fields: [
+                { name: "Reference", value: `\`${refCode}\``, inline: true },
+                { name: "Discord ID", value: discordId, inline: true },
+                { name: "Name in Rp", value: rpName, inline: true },
+                { name: "Name in Real Life", value: irlName, inline: true },
+                { name: "3leh thb tod5ell llfaction", value: whyJoin, inline: false },
+                { name: "Chniya bch tzid llfaction", value: whatAdd, inline: false },
+                { name: "Back Story", value: backStory, inline: false }
+            ],
+            image: { url: statsLink },
+            thumbnail: { url: "https://i.imgur.com/THA7jEn.png" },
+            footer: { text: "USGN Recruitment System • الانضباط ▪ السرعة ▪ الحسم" },
+            timestamp: new Date().toISOString()
+        }]
+    };
+
+    try {
+        const response = await fetch(webhookURL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+
+        if (response.ok || response.status === 204) {
+            const formWrapper = document.getElementById('formWrapper');
+            const successScreen = document.getElementById('successScreen');
+            if (formWrapper && successScreen) {
+                formWrapper.style.display = 'none';
+                document.getElementById('refNumber').innerText = 'REF: ' + refCode;
+                successScreen.style.display = 'block';
+            } else {
+                alert('✅ Candidature tb3athet b نجاح! REF: ' + refCode);
+                document.getElementById('usgnForm').reset();
+            }
+        } else {
+            const msg = '❌ Erreur Discord (' + response.status + ') : Thabet mel lien mta3 el Stats.';
+            if (errorBox) {
+                errorBox.innerText = msg;
+                errorBox.style.display = 'block';
+            } else {
+                alert(msg);
+            }
+        }
+    } catch (error) {
+        const msg = '❌ Erreur de connexion m3a el serveur.';
+        if (errorBox) {
+            errorBox.innerText = msg;
+            errorBox.style.display = 'block';
+        } else {
+            alert(msg);
+        }
+    } finally {
+        btn.disabled = false;
+        btn.innerText = 'Transmettre le Dossier';
+    }
+});
